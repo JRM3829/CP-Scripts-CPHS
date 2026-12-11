@@ -772,7 +772,7 @@ desc = "Lockout policy: 5 attempts, 30 min duration, 30 min reset"
 run = 'net accounts /lockoutthreshold:5 /lockoutduration:30 /lockoutwindow:30'
 
 [[cmd]]
-desc = "Security template: password complexity, no reversible encryption, anonymous SID lookup off, user rights"
+desc = "Security template: password complexity, no reversible encryption, anonymous SID lookup off"
 run = '''
 $inf = "$env:TEMP\wyn-sec.inf"; $db = "$env:TEMP\wyn-sec.sdb"
 @'
@@ -785,22 +785,6 @@ Revision=1
 PasswordComplexity = 1
 ClearTextPassword = 0
 LSAAnonymousNameLookup = 0
-[Privilege Rights]
-SeNetworkLogonRight = *S-1-5-32-544,*S-1-5-11
-SeRemoteInteractiveLogonRight = *S-1-5-32-544
-SeDenyNetworkLogonRight = *S-1-5-32-546
-SeDenyInteractiveLogonRight = *S-1-5-32-546
-SeDenyRemoteInteractiveLogonRight = *S-1-5-32-546
-SeTcbPrivilege =
-SeCreateTokenPrivilege =
-SeDebugPrivilege = *S-1-5-32-544
-SeTakeOwnershipPrivilege = *S-1-5-32-544
-SeLoadDriverPrivilege = *S-1-5-32-544
-SeBackupPrivilege = *S-1-5-32-544
-SeRestorePrivilege = *S-1-5-32-544
-SeSystemtimePrivilege = *S-1-5-32-544,*S-1-5-19
-SeRemoteShutdownPrivilege = *S-1-5-32-544
-SeImpersonatePrivilege = *S-1-5-32-544,*S-1-5-19,*S-1-5-20,*S-1-5-6
 '@ | Set-Content $inf -Encoding Unicode
 Remove-Item $db -ErrorAction SilentlyContinue
 secedit /configure /db $db /cfg $inf /quiet
@@ -917,6 +901,277 @@ check = "(Get-Service wscsvc).Status -eq 'Running'"
 desc = "Apply group policy (gpupdate /force)"
 run = 'gpupdate /force'
 
+# --- user rights ---
+
+# template
+#   [[right]]
+#   name = "Se..."
+#   desc = "..."
+#   need = [...]     # added if missing
+#   may  = [...]     # optional, left alone; others removed
+
+[sids]
+"Administrators" = "S-1-5-32-544"
+"Users" = "S-1-5-32-545"
+"Guests" = "S-1-5-32-546"
+"Account Operators" = "S-1-5-32-548"
+"Server Operators" = "S-1-5-32-549"
+"Print Operators" = "S-1-5-32-550"
+"Backup Operators" = "S-1-5-32-551"
+"Pre-Windows 2000 Compatible Access" = "S-1-5-32-554"
+"Remote Desktop Users" = "S-1-5-32-555"
+"Performance Log Users" = "S-1-5-32-559"
+"IIS_IUSRS" = "S-1-5-32-568"
+"Device Owners" = "S-1-5-32-583"
+"Everyone" = "S-1-1-0"
+"SERVICE" = "S-1-5-6"
+"Enterprise Domain Controllers" = "S-1-5-9"
+"Authenticated Users" = "S-1-5-11"
+"LOCAL SERVICE" = "S-1-5-19"
+"NETWORK SERVICE" = "S-1-5-20"
+"ALL SERVICES" = "S-1-5-80-0"
+"Window Manager" = "S-1-5-90-0"
+
+[[right]]
+name = "SeNetworkLogonRight"
+desc = "Access this computer from the network"
+need = ["Administrators", "Authenticated Users"]
+may = ["Enterprise Domain Controllers"]
+
+[[right]]
+name = "SeInteractiveLogonRight"
+desc = "Allow log on locally"
+need = ["Administrators"]
+may = ["Users", "Backup Operators", "Account Operators", "Server Operators", "Print Operators", "Enterprise Domain Controllers"]
+
+[[right]]
+name = "SeRemoteInteractiveLogonRight"
+desc = "Allow log on through Remote Desktop Services"
+need = ["Administrators"]
+may = ["Remote Desktop Users"]
+
+[[right]]
+name = "SeBatchLogonRight"
+desc = "Log on as a batch job"
+need = ["Administrators"]
+may = ["Backup Operators", "Performance Log Users", "IIS_IUSRS"]
+
+[[right]]
+name = "SeServiceLogonRight"
+desc = "Log on as a service"
+need = ["ALL SERVICES"]
+
+[[right]]
+name = "SeDenyNetworkLogonRight"
+desc = "Deny access to this computer from the network"
+need = ["Guests"]
+
+[[right]]
+name = "SeDenyInteractiveLogonRight"
+desc = "Deny log on locally"
+need = ["Guests"]
+
+[[right]]
+name = "SeDenyRemoteInteractiveLogonRight"
+desc = "Deny log on through Remote Desktop Services"
+need = ["Guests"]
+
+[[right]]
+name = "SeDenyBatchLogonRight"
+desc = "Deny log on as a batch job"
+need = []
+may = ["Guests"]
+
+[[right]]
+name = "SeDenyServiceLogonRight"
+desc = "Deny log on as a service"
+need = []
+may = ["Guests"]
+
+[[right]]
+name = "SeTrustedCredManAccessPrivilege"
+desc = "Access Credential Manager as a trusted caller"
+need = []
+
+[[right]]
+name = "SeTcbPrivilege"
+desc = "Act as part of the operating system"
+need = []
+
+[[right]]
+name = "SeMachineAccountPrivilege"
+desc = "Add workstations to domain"
+need = []
+may = ["Administrators", "Authenticated Users"]
+
+[[right]]
+name = "SeIncreaseQuotaPrivilege"
+desc = "Adjust memory quotas for a process"
+need = ["Administrators", "LOCAL SERVICE", "NETWORK SERVICE"]
+
+[[right]]
+name = "SeBackupPrivilege"
+desc = "Back up files and directories"
+need = ["Administrators"]
+
+[[right]]
+name = "SeChangeNotifyPrivilege"
+desc = "Bypass traverse checking"
+need = ["Everyone", "Administrators", "LOCAL SERVICE", "NETWORK SERVICE"]
+may = ["Users", "Backup Operators", "Authenticated Users", "Window Manager", "Pre-Windows 2000 Compatible Access"]
+
+[[right]]
+name = "SeSystemtimePrivilege"
+desc = "Change the system time"
+need = ["Administrators", "LOCAL SERVICE"]
+
+[[right]]
+name = "SeTimeZonePrivilege"
+desc = "Change the time zone"
+need = ["Administrators", "LOCAL SERVICE"]
+may = ["Users", "Device Owners"]
+
+[[right]]
+name = "SeCreatePagefilePrivilege"
+desc = "Create a pagefile"
+need = ["Administrators"]
+
+[[right]]
+name = "SeCreateTokenPrivilege"
+desc = "Create a token object"
+need = []
+
+[[right]]
+name = "SeCreateGlobalPrivilege"
+desc = "Create global objects"
+need = ["Administrators", "LOCAL SERVICE", "NETWORK SERVICE", "SERVICE"]
+
+[[right]]
+name = "SeCreatePermanentPrivilege"
+desc = "Create permanent shared objects"
+need = []
+
+[[right]]
+name = "SeCreateSymbolicLinkPrivilege"
+desc = "Create symbolic links"
+need = ["Administrators"]
+
+[[right]]
+name = "SeDebugPrivilege"
+desc = "Debug programs"
+need = ["Administrators"]
+
+[[right]]
+name = "SeEnableDelegationPrivilege"
+desc = "Enable accounts to be trusted for delegation"
+need = []
+may = ["Administrators"]
+
+[[right]]
+name = "SeRemoteShutdownPrivilege"
+desc = "Force shutdown from a remote system"
+need = ["Administrators"]
+
+[[right]]
+name = "SeAuditPrivilege"
+desc = "Generate security audits"
+need = ["LOCAL SERVICE", "NETWORK SERVICE"]
+
+[[right]]
+name = "SeImpersonatePrivilege"
+desc = "Impersonate a client after authentication"
+need = ["Administrators", "LOCAL SERVICE", "NETWORK SERVICE", "SERVICE"]
+may = ["IIS_IUSRS"]
+
+[[right]]
+name = "SeIncreaseWorkingSetPrivilege"
+desc = "Increase a process working set"
+need = ["Users"]
+may = ["Window Manager", "Device Owners"]
+
+[[right]]
+name = "SeIncreaseBasePriorityPrivilege"
+desc = "Increase scheduling priority"
+need = ["Administrators"]
+may = ["Window Manager"]
+
+[[right]]
+name = "SeLoadDriverPrivilege"
+desc = "Load and unload device drivers"
+need = ["Administrators"]
+
+[[right]]
+name = "SeLockMemoryPrivilege"
+desc = "Lock pages in memory"
+need = []
+
+[[right]]
+name = "SeSecurityPrivilege"
+desc = "Manage auditing and security log"
+need = ["Administrators"]
+
+[[right]]
+name = "SeRelabelPrivilege"
+desc = "Modify an object label"
+need = []
+
+[[right]]
+name = "SeSystemEnvironmentPrivilege"
+desc = "Modify firmware environment values"
+need = ["Administrators"]
+
+[[right]]
+name = "SeDelegateSessionUserImpersonatePrivilege"
+desc = "Obtain an impersonation token for another user in the same session"
+need = ["Administrators"]
+
+[[right]]
+name = "SeManageVolumePrivilege"
+desc = "Perform volume maintenance tasks"
+need = ["Administrators"]
+
+[[right]]
+name = "SeProfileSingleProcessPrivilege"
+desc = "Profile single process"
+need = ["Administrators"]
+
+[[right]]
+name = "SeSystemProfilePrivilege"
+desc = "Profile system performance"
+need = ["Administrators"]
+
+[[right]]
+name = "SeUndockPrivilege"
+desc = "Remove computer from docking station"
+need = ["Administrators"]
+may = ["Users"]
+
+[[right]]
+name = "SeAssignPrimaryTokenPrivilege"
+desc = "Replace a process level token"
+need = ["LOCAL SERVICE", "NETWORK SERVICE"]
+
+[[right]]
+name = "SeRestorePrivilege"
+desc = "Restore files and directories"
+need = ["Administrators"]
+
+[[right]]
+name = "SeShutdownPrivilege"
+desc = "Shut down the system"
+need = ["Administrators"]
+may = ["Users", "Backup Operators", "Account Operators", "Server Operators", "Print Operators"]
+
+[[right]]
+name = "SeSyncAgentPrivilege"
+desc = "Synchronize directory service data"
+need = []
+
+[[right]]
+name = "SeTakeOwnershipPrivilege"
+desc = "Take ownership of files or other objects"
+need = ["Administrators"]
+
 # template, readme-dependent, asked last
 #   [[ask]]
 #   question = "..."
@@ -925,37 +1180,37 @@ run = 'gpupdate /force'
 #   no    = '...'    # optional
 
 [[ask]]
-question = "Does the README list Telnet as a critical service?"
+question = "Does README have Telnet as critical service?"
 check = "-not (Get-Service TlntSvr -ErrorAction SilentlyContinue)"
 yes = 'Set-Service TlntSvr -StartupType Automatic; Start-Service TlntSvr'
 no = 'Stop-Service TlntSvr -Force; Set-Service TlntSvr -StartupType Disabled'
 
 [[ask]]
-question = "Does the README list FTP as a critical service?"
+question = "Does README have FTP as critical service?"
 check = "-not (Get-Service FTPSVC -ErrorAction SilentlyContinue)"
 yes = 'Set-Service FTPSVC -StartupType Automatic; Start-Service FTPSVC'
 no = 'Stop-Service FTPSVC -Force; Set-Service FTPSVC -StartupType Disabled'
 
 [[ask]]
-question = "Does the README list IIS (web server) as a critical service?"
+question = "Does README have IIS as critical service?"
 check = "-not (Get-Service W3SVC -ErrorAction SilentlyContinue)"
 yes = 'Set-Service W3SVC -StartupType Automatic; Start-Service W3SVC'
 no = 'Stop-Service W3SVC -Force; Set-Service W3SVC -StartupType Disabled'
 
 [[ask]]
-question = "Does the README list SMTP (mail server) as a critical service?"
+question = "Does README have SMTP as critical service?"
 check = "-not (Get-Service SMTPSVC -ErrorAction SilentlyContinue)"
 yes = 'Set-Service SMTPSVC -StartupType Automatic; Start-Service SMTPSVC'
 no = 'Stop-Service SMTPSVC -Force; Set-Service SMTPSVC -StartupType Disabled'
 
 [[ask]]
-question = "Does the README list DNS server as a critical service?"
+question = "Does README have DNS as critical service?"
 check = "-not (Get-Service DNS -ErrorAction SilentlyContinue)"
 yes = 'Set-Service DNS -StartupType Automatic; Start-Service DNS'
 no = 'Stop-Service DNS -Force; Set-Service DNS -StartupType Disabled'
 
 [[ask]]
-question = "Does the README require SMB1 (SMBv1 file sharing)?"
+question = "Does README need SMB1?"
 check = '''(Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol).State -ne 'Enabled' -and (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters').SMB1 -eq 0'''
 no = '''
 Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters' SMB1 0 -Type DWord
@@ -964,7 +1219,7 @@ Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart | Ou
 
 # rdp rule group, any language
 [[ask]]
-question = "Does the README list Remote Desktop (RDP) as a critical service?"
+question = "Does README have RDP as critical service?"
 yes = '''
 Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' fDenyTSConnections 0 -Type DWord
 reg add 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services' /v fDenyTSConnections /t REG_DWORD /d 0 /f | Out-Null
@@ -986,4 +1241,16 @@ no = '''
 Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' fDenyTSConnections 1 -Type DWord
 reg add 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services' /v fDenyTSConnections /t REG_DWORD /d 1 /f | Out-Null
 Disable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'
+$inf = "$env:TEMP\wyn-rdp.inf"; $db = "$env:TEMP\wyn-rdp.sdb"
+@'
+[Unicode]
+Unicode=yes
+[Version]
+signature="$CHICAGO$"
+Revision=1
+[Privilege Rights]
+SeRemoteInteractiveLogonRight = *S-1-5-32-544
+'@ | Set-Content $inf -Encoding Unicode
+Remove-Item $db -ErrorAction SilentlyContinue
+secedit /configure /db $db /cfg $inf /quiet
 '''
