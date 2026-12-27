@@ -75,7 +75,7 @@ scan_media() {
         *".${e,,}") finding media "$f" "prohibited file (.${e,,})" rm; break ;;
       esac
     done
-  done < <(find /home /root -xdev -type f -not -path '*/.*' 2>/dev/null)
+  done < <(find /home /root /usr/games /var/www -xdev -type f -not -path '*/.*' 2>/dev/null)
 }
 
 scan_software() {
